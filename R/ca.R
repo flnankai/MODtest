@@ -24,7 +24,7 @@
     stop("Both leading projections vanish. Supply fresh normal tie breakers.")
 }
 
-# Exact allocation variance coefficients in Section S.3.1. The second
+# Exact allocation variance coefficients in Section S.7.3. The second
 # coefficient multiplies the squared norm of the linear term.
 .ca_coefficients <- function(nk) {
     nk <- as.double(nk)

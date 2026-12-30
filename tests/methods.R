@@ -25,15 +25,43 @@ local({
     a <- mod_test(rep(0, 11), g, B = 1, seed = 2)
     stopifnot(a$statistic == 0, a$p.value == 1, !a$reject)
     h <- rep(1:2, c(4, 7))
-    w <- cbind(i, 1 + i %% 3)
-    e <- leverage_residuals(x, h, w)
-    for (k in 1:2) {
-        b <- h == k
-        P <- diag(sum(b)) - w[b, ] %*% solve(crossprod(w[b, ]), t(w[b, ]))
-        stopifnot(max(abs(P %*% x[b, ] / sqrt(diag(P)) - e[b, ])) < 1e-11)
-    }
-    stopifnot(all(suppressWarnings(leverage_residuals(x,h,cbind(i,i))) == 0))
     stopifnot(inherits(try(mod_test(x,h,xi=0),silent=TRUE), "try-error"))
+})
+
+# A direct projection calculation for unequal groups with nonzero sample
+# covariate means. Check the recovered intercept, leverages and row norms.
+local({
+    g <- rep(1:2, c(7L, 11L))
+    i <- seq_along(g)
+    w <- cbind(sin(i) + 0.15, cos(0.7 * i) - 0.07)
+    x <- cbind(i %% 4, cos(i), sin(3*i))
+    y <- leverage_residuals(x, g, w)
+    for (k in 1:2) {
+        b <- g == k
+        v <- cbind(1, w[b, , drop = FALSE])
+        A <- solve(crossprod(v), t(v))
+        P <- diag(sum(b)) - v %*% A
+        r <- sum(A[1L, ]^2)
+        F <- outer(rep(1, sum(b)), A[1L, ]) + P * sqrt((1-r)/diag(P))
+        stopifnot(r < 1, all(diag(P) > 0),
+                  max(abs(rowSums(F) - 1)) < 1e-11,
+                  max(abs(F %*% w[b, ])) < 1e-11,
+                  max(abs(rowSums(F^2) - 1)) < 1e-11,
+                  max(abs(F %*% x[b, ] - y[b, ])) < 1e-11)
+    }
+    common <- matrix(c(3, -2, 7), nrow(x), ncol(x), byrow = TRUE)
+    different <- common * g
+    shifted <- leverage_residuals(x + common, g, w)
+    stopifnot(max(abs(shifted - y - common)) < 1e-11,
+              max(abs(dist(shifted) - dist(y))) < 1e-11,
+              max(abs(leverage_residuals(x + different, g, w) - y - different)) < 1e-11,
+              max(abs(leverage_residuals(x + w %*% matrix(1:6, 2L), g, w) - y)) < 1e-11,
+              max(abs(leverage_residuals(x[, 1L], g, w)[, 1L] - y[, 1L])) < 1e-11)
+    # A redundant regressor, a unit leverage and extrapolation with r > 1.
+    for (bad in list(cbind(w, w[, 1L]), cbind(1, w),
+                     c(1, rep(0, 6), w[g == 2L, 1L]), 100 + w[, 1L])) {
+        stopifnot(all(suppressWarnings(leverage_residuals(x, g, bad)) == 0))
+    }
 })
 
 # Ca

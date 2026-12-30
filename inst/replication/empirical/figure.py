@@ -1,4 +1,4 @@
-"""Recreate Figure 1 and the numerical entries of Table 5 from the daily outputs."""
+"""Recreate Figure S.1 and the numerical entries of Table S.1 from the daily outputs."""
 import csv, json
 from pathlib import Path
 import matplotlib
@@ -58,7 +58,7 @@ axes[0].yaxis.set_major_formatter(FormatStrFormatter('%.2f'))
 axes[0].set_ylabel(r'$|\widehat{p}_i^B-\widehat{p}_i^W|$',fontsize=10.5,labelpad=5)
 axes[1].spines['left'].set_visible(False)
 axes[1].tick_params(left=False)
-fig.savefig(base.parent/'SSE50_Weekdays_v31.pdf',metadata={'CreationDate':None,'Title':'Weekday comparisons for the SSE 50 constituents in 2020'})
+fig.savefig(base.parent/'SSE50_Weekdays_v35.pdf',metadata={'CreationDate':None,'Title':'Weekday comparisons for the SSE 50 constituents in 2020'})
 with open(out/'summary.csv','w',encoding='utf-8',newline='') as f:
     cols=['mode','p','n','tau','MOD','mod_critical','mod_p','mod_se','CA','ca_critical','ca_p','ca_m','B','seed','maxdate']
     w=csv.DictWriter(f,fieldnames=cols,extrasaction='ignore')

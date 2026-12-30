@@ -1,4 +1,4 @@
-"""Section 4.2. Run both tests from the two archived distance arrays."""
+"""Section S.1. Run both tests from the two archived distance arrays."""
 from pathlib import Path
 import sys, os, csv, datetime as dt
 for name in ['OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','OMP_NUM_THREADS']:
@@ -30,6 +30,9 @@ assert (n,p)==(243,50) and len(set(dates))==n and dates==sorted(dates)
 assert np.array_equal(day,[d.weekday() for d in dates])
 assert np.array_equal(np.bincount(day),[48,49,50,49,47])
 assert np.all((h>=0)&(h<1))
+assert np.allclose(np.bincount(day,weights=h),2.)
+r=archive['intercept_var_factor']
+assert r.shape==(5,) and np.all((r>=0)&(r<1))
 ix=np.argsort(day,kind='stable');g=day[ix]; ns=np.bincount(g);K=len(ns)
 pi=ns/n
 omega=-np.sqrt(np.outer(pi/(1-pi),pi/(1-pi)))
@@ -80,7 +83,8 @@ def check(mode,seed,B=opt.draws):
                 MOD=float(mod),mod_p=pm,mod_se=se,mod_critical=float(np.quantile(maxima,.95,method='inverted_cdf')),
                 mod_p9999=float((maxima[:9999]>=mod).mean()),mod_crit9999=float(np.quantile(maxima[:9999],.95,method='inverted_cdf')),
                 CA=float(ca),ca_p=float(pca),ca_critical=float(critical),ca_m=m,ca_maxrow=int(np.argmax(M*M)+1),median=ret[:,1].tolist(),
-                scale_corr=cor,maxleverage=float(h.max()),ratio=p*np.log(n)/n)
+                scale_corr=cor,maxleverage=float(h.max()) if mode=='adjusted' else None,
+                intercept_variance_factor=r.tolist() if mode=='adjusted' else None,ratio=p*np.log(n)/n)
     print(result,flush=True)
     (out/(mode+'.json')).write_text(json.dumps(result,indent=2))
 if __name__=='__main__':

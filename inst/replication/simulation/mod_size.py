@@ -22,7 +22,7 @@ def get_graph(X,ix,j):
     v=D.diagonal().copy()
     D*=-2;D+=v[:,None];D+=v[None,:]
     e=D[ix]
-    # Generalized inverse of the empirical distance cdf, Eq. in Section 2.2.
+    # Generalized inverse of the empirical distance cdf (Section S.5).
     # For a continuous Gaussian sample, the edge count is ceil(xi*n*(n-1)/2).
     idx=int(np.ceil(len(e)*GRIDS[j]))-1
     e.partition(idx)

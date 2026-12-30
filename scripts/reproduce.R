@@ -8,7 +8,8 @@ usage <- function() {
         "Rscript scripts/reproduce.R curves DIR",
         "Rscript scripts/reproduce.R sse50 DIR [B]",
         "Rscript scripts/reproduce.R run DIR SETTING [REPS] [B] [SEED] [METHODS] [ROW]",
-        "SETTING: I, II, Kim, S.9, all. REPS: a positive integer or paper.",
+        "SETTING: I, II, Kim, S.10, all. REPS: a positive integer or paper.",
+        "Legacy S.9 selects S.10. For Table S.9 use the null rows of II.",
         "METHODS: default, all, or comma-separated test names.",
         "ROW: one row of the chosen grid, or all. DIR must be a new directory."
     ), collapse = "\n"), "\n", sep = "")
@@ -68,17 +69,17 @@ main <- function(args) {
                  utils::capture.output(utils::sessionInfo())), dest("session.txt"))
 
     if (action == "grids") {
-        for (s in c("I", "II", "Kim", "S.9", "all")) {
+        for (s in c("I", "II", "Kim", "S.10", "all")) {
             grid <- MODtest::mod_designs(s)
             save_csv(data.frame(row = seq_len(nrow(grid)), grid), paste0(s, ".csv"))
         }
     } else if (action == "curves") {
-        grDevices::pdf(dest("archived-curves.pdf"), width = 10, height = 3.8)
+        grDevices::pdf(dest("JBES_MOD_Kim_Power_v35.pdf"), width = 10, height = 3.8)
         on.exit(grDevices::dev.off(), add = TRUE)
         xy <- MODtest::kim_curves(plot = TRUE)
         save_csv(xy, "archived-curves.csv")
     } else if (action == "sse50") {
-        grDevices::pdf(dest("weekdays.pdf"), width = 8, height = 4)
+        grDevices::pdf(dest("SSE50_Weekdays_v35.pdf"), width = 8, height = 4)
         on.exit(grDevices::dev.off(), add = TRUE)
         fit <- MODtest::sse50_analysis(B = B, plot = TRUE)
         save_csv(fit$summary, "weekday-summary.csv")

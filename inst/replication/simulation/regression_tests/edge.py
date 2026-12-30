@@ -57,9 +57,9 @@ def pvals(N,n,E,A,R1,R2):
     return float(ndtr(-ec)),math.exp(-gec*.5),float(ndtr(-wec))
 
 
-def run(d,r):
+def run(d,r,X=None):
     k,n,p,c=d
     sizes=group_sizes(k,n)
-    X=residuals(*sample(d,r),sizes)
+    if X is None: X=residuals(*sample(d,r),sizes)
     st,_,_,_=graph(X,sizes[0])
     return pvals(n,sizes[0],*st)

@@ -11,10 +11,11 @@ kim_curves(plot = TRUE)
 \item{plot}{Draw the three comparison panels.}
 }
 \description{Copy the original source code and compact reference files to a
-new location, or recover the four series for the supplementary power figure.}
+new location, or recover the four power curves in Figure S.2.}
 \details{The two Kim curves use the archived ordinates. No new trials are
-generated. Trial-level logs and the manuscript sources used by historical
-verification scripts are in the full paper archive.}
+generated. The compact export includes simulation code, summary
+tables, and the two sets of weekday distances. Trial-level logs and
+the manuscript sources are separate from the package.}
 \value{\code{export_replication} invisibly returns the destination path.
 \code{kim_curves} returns a data frame with the parameters and rejection
 frequencies, invisibly when drawing a plot.}

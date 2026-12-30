@@ -132,23 +132,50 @@ mod_test <- function(x, group, tau = NULL, xi = 0.5, alpha = 0.05,
     structure(result, class = "htest")
 }
 
-leverage_residuals <- function(x, group, W) {
+
+# Section 3. All responses in a group share the same fitted design. The
+# internal version also supplies the leverage and intercept variance factor.
+.mod_regression <- function(x, group, W) {
     x <- .mod_matrix(x)
     W <- .mod_matrix(W, "W")
     if (nrow(W) != nrow(x)) stop("W and x must have the same number of rows.")
     g <- .mod_group(group, nrow(x))$g
     out <- x
+    h <- r <- numeric(nrow(x))
+    tol <- 32 * .Machine$double.eps
+    fail <- function() {
+        warning(paste("The group design is rank deficient, has unit leverage",
+                      "or has an intercept variance factor at least one.",
+                      "Returning all zeros as in Section 3."), call. = FALSE)
+        list(x = x * 0, h = rep(NA_real_, nrow(x)), r = rep(NA_real_, nrow(x)))
+    }
     for (k in unique(g)) {
         i <- which(g == k)
-        fit <- qr(W[i, , drop = FALSE])
-        bad <- fit$rank != ncol(W) || ncol(W) >= length(i)
-        if (!bad) h <- rowSums(qr.Q(fit)^2)
-        if (bad || any(1 - h <= 32 * .Machine$double.eps)) {
-            warning("Rank deficiency or unit leverage. Returning all zeros as in Section 3.")
-            out[] <- 0
-            return(out)
-        }
-        out[i, ] <- qr.resid(fit, x[i, , drop = FALSE]) / sqrt(1 - h)
+        V <- cbind(1, W[i, , drop = FALSE])
+        m <- length(i)
+        if (m <= ncol(V)) return(fail())
+        fit <- qr(V)
+        if (fit$rank != ncol(V)) return(fail())
+        Q <- qr.Q(fit)
+        h[i] <- rowSums(Q^2)
+        # V[, pivot] = QR. The first coefficient in the original column
+        # order is a' x, where a = Q R^{-T} e_{position of the intercept}.
+        coord <- as.numeric(fit$pivot == 1L)
+        a <- drop(Q %*% backsolve(qr.R(fit), coord, transpose = TRUE))
+        v <- sum(a^2)
+        if (!is.finite(v) || 1 - v <= tol || any(1 - h[i] <= tol))
+            return(fail())
+        r[i] <- v
+        # Translation before the fit avoids subtracting large fitted levels.
+        anchor <- x[i[1L], ]
+        y <- sweep(x[i, , drop = FALSE], 2L, anchor, "-")
+        intercept <- anchor + drop(crossprod(a, y))
+        e <- matrix(qr.resid(fit, y), nrow = m)
+        out[i, ] <- sweep(e * sqrt((1 - v) / (1 - h[i])), 2L, intercept, "+")
     }
-    out
+    list(x = out, h = h, r = r)
+}
+
+leverage_residuals <- function(x, group, W) {
+    .mod_regression(x, group, W)$x
 }

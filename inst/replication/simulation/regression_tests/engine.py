@@ -38,9 +38,9 @@ def info(k,n):
         V[i]+=mu[i]*(np.array([left[r]*left[t]/(n-3) for r,t in a])-mu)
     assert np.max(np.abs(V-V.T))<1e-9 and np.linalg.eigvalsh(V).min()>0
     return g,np.triu_indices(k,1),mu,np.linalg.inv(V)
-def run(d,r):
+def run(d,r,X=None):
     k,n,p,c=d;sizes=reg.group_sizes(k,n)
-    X=reg.residuals(*reg.sample(d,r),sizes)
+    if X is None: X=reg.residuals(*reg.sample(d,r),sizes)
     D=dist(X)
     a,diag=solve(D)
     g,ix,mu,P=info(k,n)

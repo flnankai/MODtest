@@ -1,4 +1,4 @@
-# MODtest
+# MODtest 1.1.1
 
 **MODtest** compares multivariate distributions across two or more independent
 groups. It implements the methods in *Maximum-of-Differences Test for Comparing
@@ -30,10 +30,13 @@ R CMD INSTALL .
 Rscript inst/examples/demo.R
 ```
 
-For installation from a local R source bundle, run
-`R CMD INSTALL MODtest_1.0.0.tar.gz`. For the GitHub version, use
-`remotes::install_github("flnankai/MODtest")` after installing
-[remotes](https://cran.r-project.org/package=remotes).
+To prepare a source bundle locally, run the following commands from the
+directory containing the package source.
+
+```sh
+R CMD build .
+R CMD check MODtest_1.1.1.tar.gz
+```
 
 ## Compare groups
 
@@ -67,13 +70,28 @@ or adjustment quantities.
 
 ## Compare multivariate regression errors
 
-Fit each group separately. The regressor matrix has one row per observation.
-The helper divides each residual vector by the square root of one minus its
-leverage. The study uses regressions without an intercept.
+Supply only the slope covariates in `W`. The function adds an intercept
+and fits a separate regression for each group. Let $Z=[\mathbf 1,W]$,
+let $h_i$ denote the leverage in this fit, and let $r$ be the first
+diagonal entry of $(Z^\top Z)^{-1}$. Given the fitted intercept
+$\widehat{\alpha}$ and residual $e_i$, each test uses
+
+$$
+y_i=\widehat{\alpha}+\sqrt{\frac{1-r}{1-h_i}}\,e_i .
+$$
+
+For a regular design this keeps group location differences and preserves
+every distance under a common shift. The null theory assumes zero-mean
+random covariates or a fixed design with zero column means in each group.
+The common intercept is unrestricted. Version 1.1.1 retains the regression
+adjustment and weekday distances introduced in 1.1.0. The table and
+figure numbers follow manuscript revision 35.
 
 ```r
-z <- mod_sample(K = 6, n = 60, p = 4, setting = "II", seed = 12)
+z <- mod_sample(K = 6, n = 180, p = 4, case = 1, setting = "II", seed = 12)
 e <- leverage_residuals(z$y, z$group, z$W)
+shifted <- leverage_residuals(z$y + 5, z$group, z$W)
+stopifnot(max(abs(e + 5 - shifted)) < 1e-10)
 mod_test(e, z$group, seed = 13)
 ca_mod_test(e, z$group, seed = 14)
 ```
@@ -88,11 +106,16 @@ comparison tests use their independent-sample reference distributions.
 | Task | R function |
 | --- | --- |
 | List the designs and parameters | `mod_designs()` |
+| List the four extended null designs in Table S.10 | `mod_designs("S.10")` |
 | Generate one sample | `mod_sample()` |
 | Estimate rejection frequencies from new draws | `mod_simulate()` |
 | Read the four archived power curves | `kim_curves(plot = FALSE)` |
 | Analyze the SSE 50 distances or a new returns panel | `sse50_analysis()` |
 | Copy the original programs and compact inputs | `export_replication("study-copy")` |
+
+For compatibility, `mod_designs("S.9")` still returns the extended designs
+in Table S.10. To compare CA-MOD cutoffs as in Table S.9, select the null
+rows of `mod_designs("II")`.
 
 See [REPLICATION.md](REPLICATION.md) for the table map, command-line
 examples, seed conventions, original Python and C++ drivers, and data

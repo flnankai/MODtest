@@ -9,7 +9,7 @@ the installed package. The repository also includes a command-line driver,
 | Goal | Command from the repository root |
 | --- | --- |
 | Check the installation on synthetic data | `Rscript scripts/reproduce.R demo` |
-| Inspect grid rows and published replication counts | `Rscript scripts/reproduce.R grids grids` |
+| Inspect grid rows and manuscript replication counts | `Rscript scripts/reproduce.R grids grids` |
 | Copy the Python drivers, comparison code, CSV summaries and distances | `Rscript scripts/reproduce.R export study-copy` |
 | Recover the four archived power curves as a CSV and PDF | `Rscript scripts/reproduce.R curves archived-curves` |
 | Generate a short new run for the first regression design | `Rscript scripts/reproduce.R run pilot II 2 99 17 default 1` |
@@ -27,26 +27,37 @@ Paths below are relative to the writable directory made by
 
 | Study component | Input or summary | R entry point |
 | --- | --- | --- |
-| Tables 1–3, S.1–S.5 and contamination experiment | `simulation/JBES_MOD_CA_MOD_v9.csv` | `mod_designs("I")` |
-| Table 4 and Tables S.6–S.8 | `simulation/Setting_II.csv` | `mod_designs("II")` |
-| Extended null experiment, Table S.9 | `simulation/Setting_II_highdim.csv` | `mod_designs("S.9")` |
-| Supplementary Figure 1 | `simulation/MOD_Kim_Gamma.csv`, `simulation/CA_Kim_v9.csv`, `simulation/plot.py` | `kim_curves()` |
-| Table 5 and the weekday figure | `empirical/output/summary.csv`, `empirical/distances.npz` | `sse50_analysis(plot = TRUE)` |
+| Sections 4.1 and 4.2, Tables 1–3 and S.2–S.6, and contamination experiment | `simulation/JBES_MOD_CA_MOD_v9.csv` | `mod_designs("I")` |
+| Section 4.3, Table 4 and Tables S.7–S.9 | `simulation/Setting_II.csv` | `mod_designs("II")` |
+| Extended null experiment, Table S.10 | `simulation/Setting_II_highdim.csv` | `mod_designs("S.10")` |
+| Figure S.2 | `simulation/MOD_Kim_Gamma.csv`, `simulation/CA_Kim_v9.csv`, `simulation/plot.py` | `kim_curves()` |
+| Section S.1, Table S.1 and Figure S.1 | `empirical/output/summary.csv`, `empirical/distances.npz` | `sse50_analysis(plot = TRUE)` |
 
-The paired direct-comparison CSV contains MOD and CA-MOD. The original
-direct-study comparison frequencies are preserved in
-`audit/submitted_comparisons.csv`. The two Kim kernel series are archived
-ordinates from the submitted figure. Their underlying trial records are
-unavailable. The `Kim` grid generates new neighborhood-test curves at the
-same signal strengths. The regression comparison tables contain all
-applicable methods on the common leverage-adjusted residuals.
+In revision 35, Section S.2 reports the supplementary simulations and
+Section S.3 describes the competing methods. The identifier `S.5` in
+the direct-comparison CSV still denotes the low-dimensional designs,
+now reported in Table S.6. We retain the original identifiers for
+comparison with earlier archives.
 
-The compact package includes summary files and the original programs.
-The larger trial logs and manuscript source files used by historical audit
-scripts belong to the full paper archive. In particular,
-`audit/verify_records.py`, `audit/verify_tables.py` and the historical
-replay checks in the driver READMEs require additional files. Run them in
-the full archive with its original directory structure.
+Table S.9 compares the two CA-MOD calibrations on the rows with
+`case == 0` in `mod_designs("II")`. For compatibility, the old argument
+`"S.9"` still selects the four extended designs now in Table S.10.
+The `grids` command writes these designs to `S.10.csv`.
+
+The `sse50` and `curves` commands write `SSE50_Weekdays_v35.pdf`
+(Figure S.1) and `JBES_MOD_Kim_Power_v35.pdf` (Figure S.2), respectively.
+The Python plotting scripts use the same filenames.
+
+The direct-comparison CSV contains MOD and CA-MOD. The two Kim kernel
+series are archived ordinates from the original figure. Their underlying
+trial records are unavailable. The `Kim` grid generates new neighborhood
+test curves at the same signal strengths. In the regression tables,
+each method uses the same adjusted observations for each trial.
+
+The compact package includes summary files and the programs for new runs.
+The full paper archive also contains the larger trial logs. Commands that
+verify or replay individual trials require those logs or a completed run
+in the corresponding directory.
 
 ## New simulations in R
 
@@ -64,7 +75,7 @@ Run an individual design or a complete grid from the shell as follows.
 Rscript scripts/reproduce.R run DIR SETTING [REPS] [B] [SEED] [METHODS] [ROW]
 ```
 
-- `SETTING` accepts `I`, `II`, `Kim`, `S.9` and `all`. The combined grid
+- `SETTING` accepts `I`, `II`, `Kim`, `S.10` and `all`. The combined grid
   contains 215 direct and 64 regression designs. The curve locations and
   extended null designs reuse rows of these grids.
 - `REPS` defaults to one. Use `paper` for the counts in the grid, or
@@ -88,13 +99,16 @@ Full R runs, with a separate directory per grid, can be started with
 ```sh
 Rscript scripts/reproduce.R run direct I paper 9999 1 default
 Rscript scripts/reproduce.R run regression II paper 9999 1 all
-Rscript scripts/reproduce.R run extended S.9 paper 9999 1 all
+Rscript scripts/reproduce.R run extended S.10 paper 9999 1 all
 Rscript scripts/reproduce.R run new-curves Kim paper 9999 1 default
 ```
 
-Setting I uses the observations directly. Setting II fits each group
-without an intercept and rescales each fitted residual by its own leverage
-factor. The null has identity-covariance Gaussian observations or errors.
+Setting I uses the observations directly. Setting II fits a separate
+regression with an intercept and two slope covariates in each group.
+Every method uses the adjusted observations from `leverage_residuals()`.
+The intercept is estimated even under the standard Gaussian null, where
+its population value is zero. The mean shift in Case 1 remains in the
+adjusted observations.
 Cases 1–3 change the mean, covariance or standardized multivariate Student
 distribution in the second group or last three groups. Case 4 introduces
 contamination in the two-group direct experiment. See `?mod_designs` for
@@ -110,10 +124,13 @@ can also change individual outcomes.
 ## Weekday analysis
 
 The archive supplies the two vectors of Euclidean distances among the 243
-trading days of 2020, with dates, weekdays and leverages. The 50 stocks
+trading days of 2020, with dates, weekdays, leverages and intercept
+variance factors. The 50 stocks
 are the constituents on December 31, 2019. Four missing returns were
 filled with zero before fitting weekday-specific regressions on the
-CSI 300 return. The two analyses use separate median distances.
+CSI 300 return. Each regression includes an intercept. We adjust the
+fitted residuals and add the estimated weekday intercept. The two
+analyses use separate median distances.
 
 ```r
 library(MODtest)
@@ -132,7 +149,14 @@ excluded from the GitHub distribution.
 The study used 5,000,000 Gaussian maxima for each MOD calculation.
 The R command-line runner records both sets of test objects, daily
 neighborhood statistics, a summary and a two-panel PDF. The plotted
-diamonds identify the dates with a zero replacement.
+diamonds identify the dates with a zero replacement. The archived Python
+results are as follows. The R tests use the same observed statistics
+and an independent Gaussian simulation for the MOD p-values.
+
+| Data | Median distance | MOD | MOD p | CA-MOD | CA-MOD p |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Raw returns | 19.4490 | 9.7487 | 0.2304 | 8.7488 | 0.4590 |
+| Adjusted observations | 16.6473 | 12.8408 | 0.0587 | 8.5443 | 0.4971 |
 
 For a new panel, call
 `sse50_analysis(returns = X, market = market, dates = dates)`.

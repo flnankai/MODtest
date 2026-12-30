@@ -35,6 +35,7 @@
     0.03283052351375326
   ],
   "scale_corr": 0.34224364107770744,
-  "maxleverage": 0.29156953632870053,
+  "maxleverage": null,
+  "intercept_variance_factor": null,
   "ratio": 1.1302595562429112
 }

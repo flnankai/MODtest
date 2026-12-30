@@ -17,6 +17,7 @@ def cut(n,m):
             2*L-math.log(L)-math.log(math.pi)-2*math.log(-math.log(.95)))
 def design(k):
     K,n,p,c,a,q=k
+    # Historical design ID for the low-dimensional rows of Table S.6.
     if p<50:return 'S.5'
     if c==4:return 'Contamination'
     if c>0 and a!={2:[0,2,.8,45],6:[0,2.6,1,30]}[K][c]:return 'Kim'

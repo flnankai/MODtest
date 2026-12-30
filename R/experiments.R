@@ -14,7 +14,11 @@
     if (setting == "I") c(0, 2.6, 1, 30) else c(0, 1.8, 0.75, 30)
 }
 
-mod_designs <- function(setting = c("all", "I", "II", "Kim", "S.9")) {
+mod_designs <- function(setting = c("all", "I", "II", "Kim", "S.10", "S.9")) {
+    # Partial matching would silently turn S.1 (the weekday study) into S.10.
+    if (length(setting) == 1L && isTRUE(setting == "S.1"))
+        stop("Use sse50_analysis() for Table S.1 or S.10 for the extended grid.",
+             call. = FALSE)
     setting <- match.arg(setting)
     block <- function(s, K, n, p, cases, xi = 0.5, reps = 1000L) {
         d <- expand.grid(xi = xi, case = cases, p = p, n = n,
@@ -23,7 +27,8 @@ mod_designs <- function(setting = c("all", "I", "II", "Kim", "S.9")) {
                    parameter = .exp_defaults(K, s)[d$case + 1L],
                    xi = d$xi, reps = reps, stringsAsFactors = FALSE)
     }
-    if (setting == "S.9")
+    # Keep S.9 as an alias for the grid called S.10 in manuscript revision 35.
+    if (setting %in% c("S.10", "S.9"))
         return(block("II", 2L, c(150L, 300L), c(100L, 200L), 0L, reps = 5000L))
     if (setting == "II") {
         p <- c(25L, 50L, 100L, 200L)
@@ -59,7 +64,7 @@ mod_sample <- function(K, n, p, case = 0L, setting = "I", parameter = NULL,
     case <- .exp_scalar(case, "case", 0, TRUE, 4)
     if (!K %in% c(2L, 6L)) stop("K must be 2 or 6.", call. = FALSE)
     divisor <- if (K == 2L) 3L else 6L
-    if (n %% divisor != 0L || n / divisor < if (setting == "II") 3L else 2L)
+    if (n %% divisor != 0L || n / divisor < if (setting == "II") 4L else 2L)
         stop("Use n divisible by ", divisor, " with sufficiently many rows in each group.",
              call. = FALSE)
     if (case == 4L && (setting != "I" || K != 2L))
@@ -242,17 +247,21 @@ mod_simulate <- function(designs, reps = 1L, B = 9999L, alpha = 0.05,
     dates <- as.Date(.sse_array(path, "dates", "U10", n), format = "%Y-%m-%d")
     g <- .sse_array(path, "weekday", "i8", n) + 1L
     h <- .sse_array(path, "leverage", "f8", n)
+    r <- .sse_array(path, "intercept_var_factor", "f8", 5L)
     if (anyNA(dates) || is.unsorted(dates, strictly = TRUE) ||
         any(g != as.integer(format(dates, "%u"))) || any(!g %in% 1:5) ||
-        any(!is.finite(h)) || any(h < 0 | h >= 1))
-        stop("Invalid dates, weekday codes or leverages in the distance archive.")
+        any(!is.finite(h)) || any(h < 0 | h >= 1) ||
+        any(!is.finite(r)) || any(r <= 0 | r >= 1) ||
+        any(tabulate(g, nbins = 5L) != c(48L, 49L, 50L, 49L, 47L)) ||
+        any(abs(rowsum(matrix(h, ncol = 1L), g) - 2) > 1e-10))
+        stop("Invalid distance archive for the weekday regressions with intercepts.")
     # scipy.pdist upper triangle by row = R dist lower triangle by column.
     distance <- function(key) {
         d <- .sse_array(path, key, "f8", n * (n - 1L) / 2)
         structure(d, Size = n, Diag = FALSE, Upper = FALSE, class = "dist")
     }
     filled <- dates %in% as.Date(c("2020-06-09", "2020-07-30", "2020-07-31", "2020-09-30"))
-    list(dates = dates, g = g, h = h, filled = filled,
+    list(dates = dates, g = g, h = h, r = r[g], filled = filled,
          distances = list(raw = distance("raw"), adjusted = distance("adjusted")))
 }
 
@@ -270,20 +279,15 @@ mod_simulate <- function(designs, reps = 1L, B = 9999L, alpha = 0.05,
     i <- order(dates)
     dates <- dates[i]
     group <- as.integer(format(dates, "%u"))
-    if (any(!group %in% 1:5) || any(tabulate(group, nbins = 5L) < 2L))
-        stop("Include only weekdays and at least two rows per weekday.")
+    if (any(!group %in% 1:5) || any(tabulate(group, nbins = 5L) < 3L))
+        stop("Include only weekdays and at least three rows per weekday.")
     filled <- rowSums(is.na(returns))[i] > 0L
     returns[is.na(returns)] <- 0
     x <- returns[i, , drop = FALSE]
     w <- as.numeric(market[i])
-    adjusted <- leverage_residuals(x, group, matrix(w, ncol = 1L))
-    h <- numeric(n)
-    for (j in 1:5) {
-        rows <- group == j
-        h[rows] <- qr.Q(qr(matrix(w[rows], ncol = 1L)))[, 1L]^2
-    }
-    list(dates = dates, g = group, h = h, filled = filled,
-         distances = list(raw = stats::dist(x), adjusted = stats::dist(adjusted)))
+    fit <- .mod_regression(x, group, matrix(w, ncol = 1L))
+    list(dates = dates, g = group, h = fit$h, r = fit$r, filled = filled,
+         distances = list(raw = stats::dist(x), adjusted = stats::dist(fit$x)))
 }
 
 .sse_plot <- function(days) {
@@ -331,6 +335,8 @@ sse50_analysis <- function(path = system.file("extdata", "distances.npz", packag
         days <- data.frame(mode = mode, date = dat$dates[ord], weekday = g,
                            filled = dat$filled[ord], leverage = if (mode == "adjusted")
                                dat$h[ord] else NA_real_,
+                           intercept_variance_factor = if (mode == "adjusted")
+                               dat$r[ord] else NA_real_,
                            degree = z$degree, within_count = z$within,
                            within_proportion = z$within / (nk - 1),
                            between_proportion = (z$degree - z$within) / (n - nk),

@@ -9,7 +9,7 @@ or estimate rejection frequencies by independent replications. All selected
 tests use the same observations within each replication.
 }
 \usage{
-mod_designs(setting = c("all", "I", "II", "Kim", "S.9"))
+mod_designs(setting = c("all", "I", "II", "Kim", "S.10", "S.9"))
 
 mod_sample(K, n, p, case = 0L, setting = "I", parameter = NULL,
            seed = NULL)
@@ -23,13 +23,16 @@ mod_simulate(designs, reps = 1L, B = 9999L, alpha = 0.05,
 \item{setting}{For the grid, \code{"I"} gives 215 direct comparisons,
 \code{"II"} gives 64 regression comparisons and \code{"all"} combines these.
 \code{"Kim"} gives the 15 plotted locations for the neighborhood tests in
-the comparison with Kim (2021). \code{"S.9"} gives the four extended
-two-group regression null designs. For one sample use \code{"I"} or \code{"II"}.}
+the comparison with Kim (2021) in Figure S.2. \code{"S.10"} gives the four
+extended two-group regression null designs in Table S.10. The legacy
+argument \code{"S.9"} returns the same grid. For the cutoff comparison
+in Table S.9, select rows with \code{case == 0} from \code{mod_designs("II")}.
+For one sample use \code{"I"} or \code{"II"}.}
 \item{K}{Number of groups, 2 or 6.}
 \item{n}{Total sample size. For two groups, use a multiple of three, with
 group sizes \eqn{n/3} and \eqn{2n/3}. For six groups, use a multiple of six
 with equal group sizes. Each group needs at least two observations in
-Setting I and at least three in Setting II.}
+Setting I and at least four in Setting II.}
 \item{p}{Positive integer dimension.}
 \item{case}{An integer from 0 through 4. The cases are the Gaussian null,
 a mean shift, a covariance shift, standardized multivariate Student errors,
@@ -46,7 +49,7 @@ of rows. Columns \code{setting}, \code{K}, \code{n}, \code{p}, \code{case},
 quantile level \code{xi} must lie strictly between zero and one.}
 \item{reps}{Positive integer replication count for each row. The default
 is a short run. Use \code{NULL} to take counts from the \code{reps} column,
-which defaults to 1,000 in the main grids and 5,000 in \code{"S.9"}.}
+which defaults to 1,000 in the main grids and 5,000 in \code{"S.10"}.}
 \item{B}{Positive integer number of reference draws for MOD.}
 \item{alpha}{Nominal significance level strictly between zero and one.}
 \item{methods}{Distinct test names. The defaults select MOD, finite-sample
@@ -71,9 +74,13 @@ each coordinate and covariance three times the identity.
 For two groups the defaults in Cases 1 to 3 are 2, 0.8 and 45. The
 contamination probability is 0.05. For six groups the defaults are 2.6, 1
 and 30 in Setting I, and 1.8, 0.75 and 30 in Setting II. In Setting II
-the sample is generated as regression errors, with two independent
-standard normal regressors, unit coefficients and no intercept.
-All methods use the same groupwise leverage-adjusted residuals.
+the observations are constructed by adding two independent standard
+normal regressors with unit slopes to the specified error vectors.
+The true intercept is zero under the null and differs across groups
+in the mean shift design. Every fit estimates a separate group
+intercept. All methods use the same observations returned by
+\code{\link{leverage_residuals}}, which retains the fitted intercept
+after leverage adjustment.
 
 The main direct designs use the median and both quartiles. Low-dimensional
 null, contamination, Kim and regression designs use the median.
@@ -104,10 +111,12 @@ maxima, contrast count, replication number and test decisions. An
 unrequested statistic or inapplicable comparison is recorded as \code{NA}.
 }
 \examples{
+extended <- mod_designs("S.10")
+extended[, c("K", "n", "p", "reps")]
 d <- mod_designs("II")[1:2, ]
-d$n <- 24L
+d$n <- 90L
 d$p <- 3L
-z <- mod_sample(2, 24, 3, case = 1, setting = "II", seed = 7)
+z <- mod_sample(2, 90, 3, case = 1, setting = "II", seed = 7)
 table(z$group)
 mod_simulate(d, reps = 2, B = 39, seed = 11)
 \dontrun{

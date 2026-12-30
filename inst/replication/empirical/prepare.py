@@ -1,4 +1,4 @@
-"""Section 4.2. Returns and leverage-adjusted residuals for the 50 fixed SSE 50 constituents."""
+"""Section S.1. Returns and leverage-adjusted residuals for the 50 fixed SSE 50 constituents."""
 from pathlib import Path
 import sys, os, zipfile, csv, datetime as dt
 from xml.etree import ElementTree as et
@@ -65,19 +65,38 @@ assert np.isfinite(Y).all() and Y.shape==(243,50)
 assert np.array_equal(np.bincount(day),[48,49,50,49,47])
 print(Y.shape,np.bincount(day),sorted(observed),flush=True)
 ix=np.argsort(day,kind='stable');g=day[ix]; ns=np.bincount(g);K=len(ns)
-E=Y.copy();h=np.zeros(n)
+# A separate stock intercept and market loading are fitted for each weekday.
+# Only the deviation from the fitted intercept receives a leverage correction.
+E=np.empty_like(Y);h=np.zeros(n);r=np.zeros(K)
 for k in range(K):
     take=day==k
-    w=mkt[take];h[take]=w*w/(w@w)
-    E[take]-=np.outer(w,(w@Y[take])/(w@w))
-    assert max(abs(w@E[take]))<1.e-8
-    E[take]/=np.sqrt(1-h[take,None])
+    w=mkt[take]; x=Y[take]; m=len(w); z=w-w.mean()
+    G=z@z
+    if G<=0:
+        raise ValueError('The weekday design has no market variation')
+    beta=(z@x)/G
+    alpha=x.mean(axis=0)-beta*w.mean()
+    u=x-alpha[None,:]-np.outer(w,beta)
+    h[take]=1./m+z*z/G
+    r[k]=1./m+w.mean()**2/G
+    assert h[take].max()<1 and 0<=r[k]<1
+    E[take]=alpha[None,:]+np.sqrt((1-r[k])/(1-h[take,None]))*u
+    # Verify the equivalent full-design OLS expression using QR.
+    V=np.column_stack((np.ones(m),w))
+    Q,R=np.linalg.qr(V)
+    L=np.linalg.solve(R,Q.T)
+    v=L[0]; P=np.eye(m)-Q@Q.T
+    F=v[None,:]+np.sqrt((1-v@v)/P.diagonal())[:,None]*P
+    assert np.max(abs(F.sum(1)-1))<1.e-12 and np.max(abs(F@w))<1.e-12
+    assert np.max(abs((F*F).sum(1)-1))<1.e-12
+    assert abs(v@v-r[k])<1.e-12 and np.max(abs((Q*Q).sum(1)-h[take]))<1.e-12
+    assert np.max(abs(F@x-E[take]))<1.e-10
 if __name__=='__main__':
     with open(out/'stocks.csv','w',encoding='utf-8-sig',newline='') as f:
         writer=csv.writer(f)
         writer.writerow(['样本序号','原表市值排名','股票代码','股票简称','2019年末市值（亿元）'])
         writer.writerows([[j+1,i+1 if i<1000 else "",*meta[i]] for j,i in enumerate(idx)])
-    archive=dict(dates=[d.isoformat() for d in dates],weekday=day,leverage=h,p=Y.shape[1])
+    archive=dict(dates=[d.isoformat() for d in dates],weekday=day,leverage=h,intercept_var_factor=r,p=Y.shape[1])
     for mode,values in [('raw',Y),('adjusted',E)]:
         # Store upper triangles in chronological order. No individual return series are needed to replay the tests.
         distances=pdist(values)

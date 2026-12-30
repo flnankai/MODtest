@@ -1,4 +1,4 @@
-"""Rebuild the six-sample power comparison from the archived ordinates."""
+"""Rebuild Figure S.2, the six-sample power comparison, from the archived ordinates."""
 from pathlib import Path
 import csv, sys, re
 def read_csv(file):
@@ -92,6 +92,6 @@ def power_curve(mod_file,ca_file,out):
     c.save()
 
 if __name__=='__main__' and '--figure' in sys.argv:
-    power_curve('MOD_Kim_Gamma.csv','CA_Kim_v9.csv','KIM9.pdf')
+    power_curve('MOD_Kim_Gamma.csv','CA_Kim_v9.csv','JBES_MOD_Kim_Power_v35.pdf')
     sys.exit()
 

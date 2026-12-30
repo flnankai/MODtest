@@ -56,10 +56,10 @@ def test(U,sizes,label,seed,nstart=20,detail=False):
     chi=np.sum((tab-expected)**2/expected)
     p=gammaincc(.5*(k-1)**2,.5*chi)
     return (p,labs,obj) if detail else p
-def run(d,r,dense=False,detail=False):
+def run(d,r,dense=False,detail=False,X=None):
     k,n,p,c=d
     sizes,label,S=setup(k,n)
-    X=reg.residuals(*reg.sample(d,r),sizes)
+    if X is None: X=reg.residuals(*reg.sample(d,r),sizes)
     rng=np.random.default_rng([261224162,*d,r])
     seeds=rng.bit_generator.random_raw(4)
     rank=ranks(X);even=rank

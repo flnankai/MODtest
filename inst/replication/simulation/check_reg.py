@@ -41,16 +41,25 @@ def reference(d, r, sizes):
     compare('design', W0, W)
     compare('errors', E0, E)
     X = W @ np.ones((2, p)) + E
-    h = np.empty(n)
     for ix in np.split(np.arange(n), np.cumsum(sizes)[:-1]):
-        X[ix] -= W[ix] @ np.linalg.lstsq(W[ix], X[ix], rcond=None)[0]
-        compare('normal equations', W[ix].T @ X[ix], 0.)
-        Q, _ = np.linalg.qr(W[ix], mode='reduced')
-        h[ix] = np.sum(Q**2, axis=1)
-        compare('leverages via QR', reg.leverage(W0[ix]), h[ix])
-    compare('OLS residuals', reg.ols(W0, E0, sizes), X)
-    X /= np.sqrt(1.-h[:, None])
-    compare('leverage-adjusted residuals', reg.residuals(W0, E0, sizes), X)
+        Z = np.column_stack((np.ones(len(ix)),W[ix]))
+        C = np.linalg.lstsq(Z,X[ix],rcond=None)[0]
+        U = X[ix]-Z@C
+        compare('normal equations', Z.T@U, 0.)
+        H = Z@np.linalg.solve(Z.T@Z,Z.T)
+        rW = np.linalg.inv(Z.T@Z)[0,0]
+        X[ix] = C[0]+U*np.sqrt((1.-rW)/(1.-H.diagonal()))[:,None]
+        a = np.linalg.pinv(Z)[0]
+        F = a[None,:]+np.sqrt((1.-rW)/(1.-H.diagonal()))[:,None]*(np.eye(len(ix))-H)
+        compare('intercept weights',a@a,rW)
+        compare('location equivariance',F.sum(1),1.)
+        compare('factor removal',F@W[ix],0.)
+        compare('variance preservation',(F*F).sum(1),1.)
+    compare('adjusted OLS vs QR', reg.residuals(W0,E0,sizes), X)
+    shift = np.linspace(-3,4,p)
+    compare('common shift',reg.residuals(W0,E0+shift,sizes),X+shift)
+    group_shifts = np.repeat(np.arange(k),sizes)[:,None]*shift
+    compare('different group shifts',reg.residuals(W0,E0+group_shifts,sizes),X+group_shifts)
     e = pdist(X)
     tau = np.sort(e)[(len(e)-1)//2]  # generalized inverse at 1/2
     A = squareform((e <= tau).astype(float))

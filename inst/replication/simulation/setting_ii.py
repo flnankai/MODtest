@@ -29,12 +29,7 @@ def decisions(row):
     design = k, n, p, case
     if design not in reg.SETTINGS or not 0 <= rep < (5000 if design in EXTRA else 1000):
         raise ValueError(f"Unexpected index {design}, {rep}")
-    if rep < 1000:
-        _, _, proposed = reg.check(row[:len(reg.HEADER)])
-    else:
-        proposed = tuple(int(row[j]) for j in [8, 15, 16])
-        if not set(proposed) <= {0, 1}:
-            raise ValueError("Invalid additional rejection indicator")
+    proposed = reg.check(row[:len(reg.HEADER)])[2]
     values = row[-5:]
     idx = 0 if k == 2 else 3
     if any(values[:idx]):
@@ -94,21 +89,19 @@ def trial(d, r, sizes, ix):
     import edge
     import engine
     import glp
-    row = list(reg.one(d, r, sizes, ix))
-    if r >= 1000:
-        row = [*row[:5], "", "", "", row[8], "", "", "", "", "", "", *row[15:17]]
+    X = reg.residuals(*reg.sample(d,r),sizes)
+    row = list(reg.one(d, r, sizes, ix, X))
     if d[0] == 2:
-        row.extend(edge.run(d, r))
+        row.extend(edge.run(d, r, X))
     else:
         row.extend(["", "", ""])
-    row.append(engine.run(d, r)[5])
-    # The first two 25-trial batches at n=900 used the general eigensolver.
-    general = d[1] != 900 or (d[2] == 25 and d[3] in (0, 1) and r < 25)
+    row.append(engine.run(d, r, X)[5])
+    general = d[1] < 600
     if general or not (HERE / "regression_tests" / "precise.so").exists():
-        row.append(glp.run(d, r)[0])
+        row.append(glp.run(d, r, X=X)[0])
     else:
         import exact
-        row.append(exact.compute(d, r)[0])
+        row.append(exact.compute(d, r, X=X)[0])
     return row
 
 
