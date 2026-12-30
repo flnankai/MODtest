@@ -1,0 +1,18 @@
+Package: MODtest
+Type: Package
+Title: Maximum-of-Differences Tests for Multivariate K-Sample Distributions
+Version: 1.0.0
+Authors@R: c(person("Wei", "Lan", role = "aut"),
+    person("Long", "Feng", email = "flnankai@nankai.edu.cn", role = c("aut", "cre")),
+    person("Runze", "Li", role = "aut"),
+    person("Chih-Ling", "Tsai", role = "aut"))
+Description: Compare multivariate distributions using pointwise standardized
+    neighborhood contrasts and an optional covariance adjustment. Supports
+    empirical distance quantiles, Gaussian calibration, leverage-adjusted
+    regression residuals, five competing tests and replication routines for
+    the study by Lan, Feng, Li and Tsai.
+License: GPL-3
+Depends: R (>= 4.1.0)
+Imports: graphics, stats, utils
+Encoding: UTF-8
+NeedsCompilation: no

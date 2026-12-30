@@ -1,0 +1,12 @@
+^scripts$
+^LICENSE$
+^REPLICATION\.md$
+^DATA_SOURCES\.md$
+^UPLOAD\.md$
+^requirements\.txt$
+^\.github$
+^\.gitignore$
+^\.local-lib$
+^outputs$
+^MODtest_[0-9].*\.tar\.gz$
+^MODtest\.Rcheck$

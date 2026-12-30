@@ -1,0 +1,18 @@
+# Run after installation with Rscript inst/examples/demo.R
+library(MODtest)
+
+local({
+    z <- mod_sample(K = 2, n = 24, p = 3, case = 1, seed = 17)
+    a <- mod_test(z$x, z$group, B = 99, seed = 21)
+    b <- ca_mod_test(z$x, z$group, seed = 22)
+    stopifnot(a$tau == b$tau, all(is.finite(c(a$statistic, b$statistic))))
+    print(data.frame(method = c("MOD", "CA-MOD"),
+                     statistic = c(a$statistic, b$statistic),
+                     p.value = c(a$p.value, b$p.value), row.names = NULL))
+
+    # The response matrix has one row per observation. No intercept is added.
+    reg <- mod_sample(K = 6, n = 36, p = 3, setting = "II", seed = 23)
+    adj <- leverage_residuals(reg$y, reg$group, reg$W)
+    stopifnot(isTRUE(all.equal(adj, reg$x)))
+    print(ca_mod_test(adj, reg$group, seed = 24))
+})

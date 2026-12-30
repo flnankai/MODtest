@@ -1,0 +1,6 @@
+# Optional. Only used by the original Python programs.
+numpy
+scipy
+matplotlib
+reportlab
+sympy

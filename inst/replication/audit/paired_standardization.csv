@@ -1,0 +1,5 @@
+setting,n,p,case,replications,label_permutations,nominal_size,common_scale,center_specific_scale
+IB,300,50,Null,1000,199,0.05,0.056,0.052
+IB,300,50,Mean shift,1000,199,0.05,0.962,0.933
+IB,300,50,Covariance shift,1000,199,0.05,0.208,0.512
+IB,300,50,Tail change,1000,199,0.05,0.072,0.156
